@@ -8,7 +8,7 @@ jest.mock('./LessonCodeField', () => ({ LessonCodeField: () => null }));
 jest.mock('@heroui/react', () => {
   const Container = ({ children }: any) => <div>{children}</div>;
   return {
-    Modal: ({ children, onOpenChange }: any) => <div>
+    Modal: ({ children, onOpenChange, isOpen }: any) => isOpen && <div>
       <button onClick={() => onOpenChange(false)}>Закрыть</button>{children}
     </div>,
     ModalBody: Container, ModalContent: Container, ModalHeader: Container, ModalFooter: Container,

@@ -767,3 +767,17 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ide-history, .ide-history::backdrop {
+    transition: opacity 155ms ease-out, translate 180ms cubic-bezier(.22, 1, .36, 1),
+      display 180ms allow-discrete, overlay 180ms allow-discrete;
+    @starting-style { opacity: 0; }
+  }
+  .ide-history {
+    transform-origin: center;
+    @starting-style { translate: 0 7px; }
+  }
+  .ide-history:not([open]), .ide-history:not([open])::backdrop { opacity: 0; pointer-events: none; }
+  .ide-history:not([open]) { translate: 0 5px; }
+}

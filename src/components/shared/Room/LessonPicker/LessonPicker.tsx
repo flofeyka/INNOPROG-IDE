@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useOverlayPosition } from '@react-aria/overlays';
 import { Autocomplete, AutocompleteItem, Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Tab, Tabs } from '@heroui/react';
@@ -146,7 +147,7 @@ function PersonalTaskSelect({ choices, value, select, onAction, search, setSearc
           }
         }}
         onClick={() => { if (!expanded) input.current?.focus(); setSearch(expanded ? undefined : ''); }}>
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d={expanded ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'} /></svg>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </button>}
     />
     {expanded && modal && width > 0 && createPortal(
@@ -238,6 +239,7 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
   select: (selection: LessonSelection, expectedRevision?: number) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
   const [tab, setTab] = useState('platform');
   const [modules, setModules] = useState<LessonModule[]>([]);
   const [moduleId, setModuleId] = useState('');
@@ -473,7 +475,12 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
       </svg>
       <span>Задачи</span>
     </button>
-    {open && <Modal isOpen={open} onOpenChange={next => {
+    <Modal isOpen={open} disableAnimation={!!reducedMotion}
+      motionProps={{ variants: {
+        enter: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 525, damping: 42, mass: 0.8 } },
+        exit: { opacity: 0, y: 6, scale: 0.985, transition: { duration: 0.14, ease: 'easeOut' } },
+      } }}
+      onOpenChange={next => {
       if (!next && saving) return;
       setOpen(next);
       if (!next) {
@@ -486,7 +493,7 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
         '--lesson-form-width': `${formSize.width}px`,
         '--lesson-form-height': `${formSize.height}px`,
       } as React.CSSProperties : undefined}
-      classNames={{ base: creating ? `lesson-modal lesson-modal--create ${expandedDescription ? 'lesson-modal--description' : ''}` : 'lesson-modal', header: 'lesson-modal-header', body: 'lesson-modal-body', footer: 'lesson-modal-footer' }}>
+      classNames={{ base: creating ? `lesson-modal lesson-modal--create ${expandedDescription ? 'lesson-modal--description' : ''}` : 'lesson-modal', header: 'lesson-modal-header', body: deleting ? 'lesson-modal-body confirming-delete' : 'lesson-modal-body', footer: 'lesson-modal-footer' }}>
       <ModalContent onKeyDown={event => {
         if (expandedDescription && event.key === 'Escape') {
           event.preventDefault();
@@ -640,6 +647,6 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
           </>}
         </ModalFooter>
       </ModalContent>
-    </Modal>}
+    </Modal>
   </>;
 }

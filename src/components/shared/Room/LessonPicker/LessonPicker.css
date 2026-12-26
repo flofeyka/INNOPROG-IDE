@@ -274,3 +274,20 @@ body.light .lesson-description-input::placeholder { color: var(--ide-muted); }
 @media (max-width: 479px) {
   .lesson-current { flex-wrap: wrap; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-modal-body.confirming-delete > p,
+  .lesson-modal-body:not(.confirming-delete) > .lesson-picker-actions,
+  .lesson-modal-body:not(.confirming-delete) > .lesson-fields-row {
+    @starting-style { opacity: 0; translate: 0 5px; }
+    transition: opacity 145ms ease-out, translate 180ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .lesson-personal-toggle svg { transition: rotate 160ms ease-out; }
+  .lesson-modal :is(.lesson-personal-choice, .lesson-personal-toggle, .lesson-task-actions button) {
+    transition: background-color 140ms ease, color 140ms ease, scale 155ms ease-out;
+  }
+  .lesson-modal :is(.lesson-personal-toggle, .lesson-task-actions button):active:not(:disabled) {
+    scale: .96;
+  }
+}
+.lesson-personal-toggle[aria-expanded="true"] svg { rotate: 180deg; }
