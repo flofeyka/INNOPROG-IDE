@@ -22,7 +22,15 @@ const embedded = window.parent !== window &&
 const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
 let selected = isTheme(launch) ? launch : embedded ? undefined : savedTheme();
 const listeners = new Set<() => void>();
-const snapshot = (): Theme => selected ?? (dark?.matches ? "dark" : "light");
+function cabinetPreference() {
+  try {
+    return document.cookie.match(/(?:^|;\s*)innoprog_appearance=(light|dark|system)(?:;|$)/)?.[1];
+  } catch { return undefined; }
+}
+const snapshot = (): Theme => {
+  const preference = selected ?? cabinetPreference();
+  return isTheme(preference) ? preference : dark?.matches ? "dark" : "light";
+};
 
 function refresh() {
   const light = snapshot() === "light";
@@ -44,8 +52,14 @@ function receive(event: MessageEvent) {
 export function startEditorTheme() {
   dark?.addEventListener?.("change", refresh);
   window.addEventListener("message", receive);
+  window.addEventListener("focus", refresh);
+  window.addEventListener("pageshow", refresh);
+  document.addEventListener("visibilitychange", refresh);
   refresh();
   return () => {
+    window.removeEventListener("focus", refresh);
+    window.removeEventListener("pageshow", refresh);
+    document.removeEventListener("visibilitychange", refresh);
     dark?.removeEventListener?.("change", refresh);
     window.removeEventListener("message", receive);
   };

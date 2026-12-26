@@ -33,6 +33,12 @@
         } catch {
           // Fall back to the theme provided by the task page.
         }
+        function cabinetPreference() {
+          try {
+            return document.cookie.match(/(?:^|;\s*)innoprog_appearance=(light|dark|system)(?:;|$)/)?.[1];
+          } catch { return undefined; }
+        }
+        if (theme !== "dark" && theme !== "light") theme = cabinetPreference();
         const light = theme === "light" || (theme !== "dark" && !window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
         document.documentElement.classList.toggle("ide-loading-light", light);
         if (light) document.querySelector('meta[name="theme-color"]').content = "#f4f1f8";
