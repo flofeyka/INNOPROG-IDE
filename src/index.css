@@ -46,3 +46,23 @@ html.ide-loading-light .Toastify__close-button--dark {
   padding: 0;
   border-radius: 50%;
 }
+
+/* Keep focus restoration for keyboards and assistive technology */
+html[data-pointer-focus] :is(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]):focus:not([contenteditable]) {
+  outline: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.code-file-action-button, .code-theme-button, .console-icon-button, .lesson-trigger) {
+    transition: scale 160ms cubic-bezier(.23, 1, .32, 1), background-color 150ms ease,
+      border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 160ms ease;
+  }
+  :is(.code-file-action-button, .code-theme-button, .console-icon-button, .lesson-trigger):active:not(:disabled, :focus-visible, [aria-disabled="true"], [aria-busy="true"]) {
+    scale: .97;
+    transition-duration: 100ms;
+  }
+  .lesson-list-popover {
+    transition: opacity 160ms ease-out;
+    @starting-style { opacity: 0; }
+  }
+}

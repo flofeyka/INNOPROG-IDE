@@ -1,3 +1,4 @@
+import "./focusModality";
 import { startEditorTheme } from "./utils/editorTheme";
 import { EditorSkeleton } from "./components/shared/Room/Loader/Loader";
 import React from "react";
