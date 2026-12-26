@@ -240,6 +240,18 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
 }) {
   const [open, setOpen] = useState(false);
   const reducedMotion = useReducedMotion();
+  const [present, setPresent] = useState(false);
+  // HeroUI can retain an invisible portal after its backdrop has finished.
+  // Bound its lifetime and cancel pending teardown on a quick reopen.
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      return;
+    }
+    if (!present) return;
+    const timeout = window.setTimeout(() => setPresent(false), 170);
+    return () => window.clearTimeout(timeout);
+  }, [open, present]);
   const [tab, setTab] = useState('platform');
   const [modules, setModules] = useState<LessonModule[]>([]);
   const [moduleId, setModuleId] = useState('');
@@ -255,6 +267,15 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<PersonalTask>();
   const [deleting, setDeleting] = useState<PersonalTask>();
+  const heading = React.useRef<HTMLSpanElement>(null);
+  const confirming = React.useRef(false);
+  React.useLayoutEffect(() => {
+    // Deleting replaces the focused action. Keep Escape and Tab inside the dialog.
+    if (open && confirming.current !== Boolean(deleting)) {
+      heading.current?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+    }
+    confirming.current = Boolean(deleting);
+  }, [open, deleting]);
   const [personalSearch, setPersonalSearch] = useState<string>();
   const [formModuleId, setFormModuleId] = useState('');
   const [formSize, setFormSize] = useState<{ width: number; height: number }>();
@@ -475,7 +496,7 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
       </svg>
       <span>Задачи</span>
     </button>
-    <Modal isOpen={open} disableAnimation={!!reducedMotion}
+    {(open || (present && !reducedMotion)) && <Modal isOpen={open} disableAnimation={!!reducedMotion}
       motionProps={{ variants: {
         enter: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 525, damping: 42, mass: 0.8 } },
         exit: { opacity: 0, y: 6, scale: 0.985, transition: { duration: 0.14, ease: 'easeOut' } },
@@ -502,7 +523,7 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
         }
       }}>
         <ModalHeader>
-          <span>{deleting ? "Удаление задачи" : expandedDescription ? "Условие задачи" : creating ? editing ? "Редактирование задачи" : "Новая задача" : "Задача для занятия"}</span>
+          <span ref={heading}>{deleting ? "Удаление задачи" : expandedDescription ? "Условие задачи" : creating ? editing ? "Редактирование задачи" : "Новая задача" : "Задача для занятия"}</span>
           {!creating && !deleting && active?.task && <div className="lesson-current">
             <div><span>Сейчас в комнате</span><strong>{formatTaskTitle(active.task.title)}</strong></div>
             {activePersonal && <TaskActions title={formatTaskTitle(activePersonal.title)}
@@ -647,6 +668,6 @@ export default function LessonPicker({ room, active, select, lightTheme = false 
           </>}
         </ModalFooter>
       </ModalContent>
-    </Modal>
+    </Modal>}
   </>;
 }
