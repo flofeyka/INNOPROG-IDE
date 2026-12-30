@@ -65,6 +65,8 @@ function getLocalTaskPreview(taskId: string): Task | null {
 }
 
 let platformAccessToken = "";
+let nextGuestVisitCheck = 0;
+const GUEST_VISIT_RETRY_MS = 5 * 60_000;
 let restoredFromCookie = false;
 let roomProfileAvailable = true;
 let lastProfile: { socketId: string } | undefined;
@@ -116,6 +118,7 @@ function getLaunchBrowserNonce(launchCode: string): string {
 
 export function clearPlatformAccessSession(): void {
 	platformAccessToken = "";
+	nextGuestVisitCheck = 0;
 	platformSessionPromise = null;
 }
 
@@ -161,10 +164,14 @@ async function restorePlatformSession(bootstrapTimeoutMs = API_REQUEST_TIMEOUT_M
 			bootstrapTimeoutMs,
 		);
 		if (!response.ok) {
+			if (!launchCode && !incoming && response.status === 401) {
+				nextGuestVisitCheck = Date.now() + GUEST_VISIT_RETRY_MS;
+			}
 			if (recheck && response.status === 401) platformAccessToken = "";
 			return "";
 		}
 		const payload = await response.json();
+		nextGuestVisitCheck = 0;
 		platformAccessToken = String(payload?.access_token || "").trim();
 		restoredFromCookie = !launchCode && !incoming;
 		roomProfileAvailable = payload?.ide_room_profile_available !== false;
@@ -237,6 +244,9 @@ export async function syncRoomProfile(
 }
 
 export async function recordStandaloneIdeVisit(): Promise<void> {
+    // Only skip background telemetry. Room focus, tasks and code runs still check login.
+    if (!platformAccessToken && !platformSessionPromise && !window.location.hash &&
+        !window.Telegram?.WebApp?.initData && Date.now() < nextGuestVisitCheck) return;
     const headers = await protectedTaskHeaders(2000);
     if (!headers.Authorization && !headers["X-Telegram-Init-Data"]) return;
     const response = await fetchWithTimeout(`${PLATFORM_API_URL}/platform/activity/visit`, {

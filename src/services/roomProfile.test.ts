@@ -1,5 +1,5 @@
 /** @jest-environment-options {"url":"https://ide.innoprog.ru/?roomId=test"} */
-import { clearPlatformAccessSession, syncRoomProfile } from "./api";
+import { clearPlatformAccessSession, recordStandaloneIdeVisit, syncRoomProfile } from "./api";
 
 const original = global.fetch;
 const request = jest.fn();
@@ -8,8 +8,45 @@ beforeEach(() => {
   global.fetch = request.mockReset();
 });
 afterEach(() => {
+  jest.useRealTimers();
   global.fetch = original;
   history.replaceState(null, "", "/");
+});
+
+it("backs off guest activity checks after a missing cookie and resumes after five minutes", async () => {
+  jest.useFakeTimers();
+  request.mockResolvedValue({ status: 401 });
+  await recordStandaloneIdeVisit();
+  for (let i = 0; i < 9; i++) {
+    jest.advanceTimersByTime(30_000);
+    await recordStandaloneIdeVisit();
+  }
+  expect(request).toHaveBeenCalledTimes(1);
+  request.mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: "new" }) })
+    .mockResolvedValueOnce({ ok: true });
+  jest.advanceTimersByTime(30_000);
+  await recordStandaloneIdeVisit();
+  expect(request.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    "/platform/session/refresh", "/platform/session/refresh", "/platform/activity/visit",
+  ]);
+});
+
+it("still checks a new account on room focus during the guest activity pause", async () => {
+  request.mockResolvedValueOnce({ status: 401 })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: "signed-in" }) })
+    .mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: true });
+  await recordStandaloneIdeVisit();
+  await syncRoomProfile("test", "proof", "after-login", true);
+  await recordStandaloneIdeVisit();
+  expect(request.mock.calls.at(-1)[0]).toMatch(/activity\/visit$/);
+  expect(request.mock.calls.at(-1)[1].headers.Authorization).toBe("Bearer signed-in");
+});
+
+it("does not mistake a temporary refresh error for a guest session", async () => {
+  request.mockResolvedValueOnce({ status: 503 }).mockResolvedValueOnce({ status: 401 });
+  await recordStandaloneIdeVisit();
+  await recordStandaloneIdeVisit();
+  expect(request).toHaveBeenCalledTimes(2);
 });
 
 it("associates a socket only via the same-origin HTTPS room endpoint", async () => {
